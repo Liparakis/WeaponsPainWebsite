@@ -46,7 +46,11 @@ const state = {
     sort: "name",
     language: loadLanguage(),
     team: "T",
-    weaponScrollTopByKey: {}
+    weaponScrollTopByKey: {},
+    pendingWeaponIdsByTeam: {
+      T: [],
+      CT: []
+    }
   },
   auth: {
     authenticated: false,
@@ -72,6 +76,7 @@ const state = {
     openMenu: null
   },
   selections: defaultSelections(),
+  weaponDialog: { paintId: 0 },
   saveTimerId: null,
   statusTimerId: null,
   activeDialogWeaponId: null
@@ -105,6 +110,7 @@ const elements = {
   sortSelect: document.getElementById("sortSelect"),
   languageSelect: document.getElementById("languageSelect"),
   clearFiltersButton: document.getElementById("clearFiltersButton"),
+  dashboardBody: document.querySelector(".dashboard-body"),
   weaponsGrid: document.getElementById("weaponsGrid"),
   settingsDialog: document.getElementById("settingsDialog"),
   settingsForm: document.getElementById("settingsForm"),
@@ -113,7 +119,8 @@ const elements = {
   dialogTitle: document.getElementById("dialogTitle"),
   dialogImage: document.getElementById("dialogImage"),
   dialogSkinName: document.getElementById("dialogSkinName"),
-  wearPreset: document.getElementById("wearPreset"),
+  wearPresetButton: document.getElementById("wearPresetButton"),
+  wearPresetMenu: document.getElementById("wearPresetMenu"),
   wearInput: document.getElementById("wearInput"),
   seedInput: document.getElementById("seedInput"),
   dialogStattrakInput: document.getElementById("dialogStattrakInput"),
@@ -144,7 +151,14 @@ const elements = {
   gloveDialogTypeMenu: document.getElementById("gloveDialogTypeMenu"),
   gloveDialogSkinButton: document.getElementById("gloveDialogSkinButton"),
   gloveDialogSkinMenu: document.getElementById("gloveDialogSkinMenu"),
-  gloveDialogSeedInput: document.getElementById("gloveDialogSeedInput")
+  gloveDialogSeedInput: document.getElementById("gloveDialogSeedInput"),
+  addWeaponDialog: document.getElementById("addWeaponDialog"),
+  addWeaponSearch: document.getElementById("addWeaponSearch"),
+  addWeaponList: document.getElementById("addWeaponList"),
+  closeAddWeaponDialogButton: document.getElementById("closeAddWeaponDialogButton"),
+  dialogSkinDropdown: document.getElementById("dialogSkinDropdown"),
+  dialogSkinButton: document.getElementById("dialogSkinButton"),
+  dialogSkinMenu: document.getElementById("dialogSkinMenu")
 };
 
 init();
@@ -203,9 +217,12 @@ function bindEvents() {
     renderWeapons();
   });
 
-  elements.weaponsGrid.addEventListener("scroll", () => {
+  const syncRememberedScroll = () => {
     rememberWeaponScroll();
-  });
+  };
+
+  elements.dashboardBody?.addEventListener("scroll", syncRememberedScroll, { passive: true });
+  window.addEventListener("scroll", syncRememberedScroll, { passive: true });
 
   elements.teamTabT.addEventListener("click", () => setActiveTeam("T"));
   elements.teamTabCT.addEventListener("click", () => setActiveTeam("CT"));
@@ -248,12 +265,87 @@ function bindEvents() {
     elements.gloveDialog.close();
   });
 
-  elements.wearPreset.addEventListener("change", (event) => {
-    elements.wearInput.value = Number(event.target.value).toFixed(2);
+  elements.wearPresetButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const isOpen = !elements.wearPresetMenu.hidden;
+    elements.wearPresetMenu.hidden = isOpen;
+    elements.wearPresetButton.setAttribute("aria-expanded", String(!isOpen));
+  });
+
+  elements.wearPresetMenu.addEventListener("click", (event) => {
+    const option = event.target.closest("[data-wear]");
+    if (!option) return;
+    const wear = option.dataset.wear;
+    elements.wearInput.value = Number(wear).toFixed(2);
+    elements.wearPresetButton.textContent = option.textContent.trim();
+    elements.wearPresetMenu.querySelectorAll(".knife-dialog-option").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.wear === wear);
+      btn.setAttribute("aria-selected", String(btn.dataset.wear === wear));
+    });
+    elements.wearPresetMenu.hidden = true;
+    elements.wearPresetButton.setAttribute("aria-expanded", "false");
   });
 
   elements.seedInput.addEventListener("input", (event) => {
     event.target.value = String(clampSeed(event.target.value));
+  });
+
+  elements.dialogSkinButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const isOpen = !elements.dialogSkinMenu.hidden;
+    elements.dialogSkinMenu.hidden = isOpen;
+    elements.dialogSkinButton.setAttribute("aria-expanded", String(!isOpen));
+  });
+
+  elements.dialogSkinMenu.addEventListener("click", (event) => {
+    const option = event.target.closest("[data-paint-id]");
+    if (!option) return;
+
+    const paintId = Number(option.dataset.paintId);
+    state.weaponDialog.paintId = paintId;
+
+    // Update active state
+    elements.dialogSkinMenu.querySelectorAll(".knife-dialog-option").forEach((btn) => {
+      btn.classList.toggle("is-active", Number(btn.dataset.paintId) === paintId);
+      btn.setAttribute("aria-selected", String(Number(btn.dataset.paintId) === paintId));
+    });
+    elements.dialogSkinButton.textContent = option.textContent.trim();
+    elements.dialogSkinMenu.hidden = true;
+    elements.dialogSkinButton.setAttribute("aria-expanded", "false");
+
+    // Update preview
+    const weaponId = state.activeDialogWeaponId;
+    const weapon = state.catalog.weapons.find((w) => w.weaponId === weaponId);
+    if (weapon) {
+      const skin = weapon.skins.find((s) => s.paintId === paintId) ?? weapon.defaultSkin;
+      elements.dialogImage.src = skin.image;
+      elements.dialogImage.alt = skin.paintName;
+      elements.dialogSkinName.textContent = skin.paintName;
+    }
+  });
+
+  elements.settingsDialog.addEventListener("cancel", () => {
+    const weaponId = state.activeDialogWeaponId;
+    if (!weaponId) return;
+    // If no saved selection exists, this was a new slot - remove it
+    const existing = getCurrentTeamSelections().weapons[String(weaponId)];
+    if (!existing) {
+      removePendingWeaponSlot(weaponId);
+      renderWeapons();
+    }
+    elements.dialogSkinMenu.hidden = true;
+    elements.dialogSkinButton.setAttribute("aria-expanded", "false");
+  });
+
+  elements.settingsDialog.addEventListener("click", (event) => {
+    if (!event.target.closest("#dialogSkinDropdown")) {
+      elements.dialogSkinMenu.hidden = true;
+      elements.dialogSkinButton.setAttribute("aria-expanded", "false");
+    }
+    if (!event.target.closest("#wearPresetDropdown")) {
+      elements.wearPresetMenu.hidden = true;
+      elements.wearPresetButton.setAttribute("aria-expanded", "false");
+    }
   });
 
   elements.knifeDialog.addEventListener("close", () => {
@@ -422,22 +514,24 @@ function bindEvents() {
     event.preventDefault();
 
     const weaponId = state.activeDialogWeaponId;
-    if (!weaponId) {
-      return;
-    }
+    if (!weaponId) return;
 
-    const existing = getCurrentTeamSelections().weapons[String(weaponId)];
-    if (!existing) {
-      elements.settingsDialog.close();
-      return;
+    const paintId = state.weaponDialog.paintId || 0;
+    if (paintId === 0) {
+      // No skin chosen — remove weapon
+      removePendingWeaponSlot(weaponId);
+      delete getCurrentTeamSelections().weapons[String(weaponId)];
+    } else {
+      const existing = getCurrentTeamSelections().weapons[String(weaponId)];
+      getCurrentTeamSelections().weapons[String(weaponId)] = {
+        paintId,
+        wear: clampWear(elements.wearInput.value),
+        seed: clampSeed(elements.seedInput.value),
+        stattrak: Boolean(elements.dialogStattrakInput.checked),
+        ...(existing ? {} : {})
+      };
+      removePendingWeaponSlot(weaponId);
     }
-
-    getCurrentTeamSelections().weapons[String(weaponId)] = {
-      ...existing,
-      wear: clampWear(elements.wearInput.value),
-      seed: clampSeed(elements.seedInput.value),
-      stattrak: Boolean(elements.dialogStattrakInput.checked)
-    };
 
     persistSelections(state.selections);
     queueServerSave();
@@ -447,15 +541,36 @@ function bindEvents() {
 
   elements.clearWeaponButton.addEventListener("click", () => {
     const weaponId = state.activeDialogWeaponId;
-    if (!weaponId) {
-      return;
-    }
+    if (!weaponId) return;
 
+    removePendingWeaponSlot(weaponId);
     delete getCurrentTeamSelections().weapons[String(weaponId)];
     persistSelections(state.selections);
     queueServerSave();
     renderWeapons();
     elements.settingsDialog.close();
+  });
+
+  elements.closeAddWeaponDialogButton.addEventListener("click", () => {
+    elements.addWeaponDialog.close();
+  });
+
+  elements.addWeaponSearch.addEventListener("input", (event) => {
+    const term = event.target.value.toLowerCase();
+    const all = getAvailableWeaponsToAdd();
+    const filtered = term ? all.filter((w) => w.displayWeaponName.toLowerCase().includes(term)) : all;
+    renderAddWeaponList(filtered);
+  });
+
+  elements.addWeaponList.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-weapon-id]");
+    if (!btn) return;
+    const weaponId = Number(btn.dataset.weaponId);
+    if (!Number.isFinite(weaponId)) return;
+    elements.addWeaponDialog.close();
+    addPendingWeaponSlot(weaponId);
+    renderWeapons();
+    openSettingsDialog(weaponId);
   });
 }
 
@@ -647,98 +762,92 @@ function renderWeapons() {
     return;
   }
 
+  syncPendingWeaponSlots();
   const visibleWeapons = getVisibleWeapons();
+  const availableWeapons = getAvailableWeaponsToAdd();
 
-  if (visibleWeapons.length === 0) {
+  if (visibleWeapons.length === 0 && availableWeapons.length === 0) {
     renderEmptyState(elements.weaponsGrid, state.ui.search);
     return;
   }
 
   const fragment = document.createDocumentFragment();
-  const teamSelections = getCurrentTeamSelections();
 
   for (const weapon of visibleWeapons) {
-    const selected = teamSelections.weapons[String(weapon.weaponId)];
+    const selected = getRenderableWeaponSelection(weapon);
     const activeSkin = selected
       ? weapon.skins.find((skin) => skin.paintId === selected.paintId) ?? weapon.defaultSkin
       : null;
-
+    const selectableSkins = getSelectableWeaponSkins(weapon);
     const rarity = activeSkin?.rarity ?? weapon.defaultSkin.rarity;
-    const labels = splitPaintName(activeSkin?.paintName ?? weapon.defaultSkin.paintName);
+    const labels = activeSkin ? splitPaintName(activeSkin.paintName) : null;
     const article = document.createElement("article");
-    article.className = "group relative overflow-hidden rounded-3xl border border-white/10 bg-[#161a20]/40 backdrop-blur-xl transition-all duration-300 hover:border-white/20 hover:bg-[#161a20]/60";
-    
-    const skinTitle = selected ? activeSkin.paintName : "Add Skin";
-    const weaponLabel = selected ? labels.weaponLabel : weapon.displayWeaponName;
+    article.className = "group relative aspect-[4/3] cursor-pointer overflow-hidden rounded-[24px] border border-white/10 bg-[#161a20]/35 backdrop-blur-xl transition-all duration-300 hover:border-white/20 hover:bg-[#161a20]/50";
 
     article.innerHTML = `
-      <div class="p-4 space-y-4">
-        <!-- Image Area -->
-        <div class="relative h-32 flex items-center justify-center rounded-2xl bg-white/[0.02] border border-white/5 overflow-hidden">
-          <div class="absolute inset-0 opacity-20 pointer-events-none" style="background: radial-gradient(circle at center, ${rarity.softGlow} 0%, transparent 70%);"></div>
-          ${selected 
-            ? `<img class="relative z-10 max-h-24 w-auto object-contain drop-shadow-[0_8px_20px_rgba(0,0,0,0.4)] transition-transform duration-500 group-hover:scale-110" src="${activeSkin.image}" alt="${activeSkin.paintName}" loading="lazy">`
+      <div class="relative h-full">
+        <div class="absolute inset-0 opacity-20 pointer-events-none" style="background: radial-gradient(circle at center, ${rarity.softGlow} 0%, transparent 70%);"></div>
+        <div class="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
+          ${selected
+            ? `<img class="relative z-10 max-h-[68%] w-auto object-contain drop-shadow-[0_12px_22px_rgba(0,0,0,0.42)] transition-transform duration-500 group-hover:scale-110" src="${activeSkin.image}" alt="${activeSkin.paintName}" loading="lazy">`
             : `
-              <div class="flex flex-col items-center gap-2 opacity-30 group-hover:opacity-60 transition-opacity">
-                <div class="h-10 w-10 flex items-center justify-center rounded-full border-2 border-dashed border-white/30 text-white">
-                  <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="3">
-                    <line x1="12" y1="5" x2="12" y2="19"></line>
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                  </svg>
-                </div>
+              <div class="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-white/25 text-white/80 transition-transform duration-300 group-hover:scale-110">
+                <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2.6">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
               </div>
-            `
-          }
-          <!-- Rarity Indicator -->
-          <div class="absolute bottom-0 left-0 right-0 h-1" style="background: ${rarity.color}; box-shadow: 0 0 10px ${rarity.glow}; opacity: 0.6;"></div>
+            `}
+        </div>
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[3px]" style="background: ${rarity.color}; box-shadow: 0 0 10px ${rarity.glow}; opacity: 0.75;"></div>
+
+        <div class="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[#0b0d10]/95 via-[#0b0d10]/60 to-transparent px-3 pb-3 pt-8 pointer-events-none">
+          <p class="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-500">${selected && labels ? labels.weaponLabel : weapon.displayWeaponName}</p>
+          <h3 class="text-sm font-bold text-white truncate">${selected ? activeSkin.paintName : "No skin"}</h3>
         </div>
 
-        <!-- Meta -->
-        <div class="space-y-1">
-          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">${weaponLabel}</p>
-          <h3 class="text-base font-bold text-white truncate">${skinTitle}</h3>
-          ${selected ? `<p class="text-[10px] uppercase tracking-[0.22em] text-cyan-200/70">${selected.stattrak ? "StatTrak enabled" : `Seed ${selected.seed}`}</p>` : ""}
-        </div>
-
-        <!-- Controls -->
-        <div class="grid gap-2 pt-2 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
-          <select id="weapon-select-${weapon.weaponId}" class="h-10 rounded-xl bg-white/5 border border-white/10 px-3 text-xs font-medium text-white outline-none hover:bg-white/10 transition-colors">
-            <option value="">${selected ? 'Change Skin' : 'Select Skin'}</option>
-            ${weapon.skins.map(skin => `
-              <option value="${skin.paintId}" ${selected && selected.paintId === skin.paintId ? 'selected' : ''}>
-                ${skin.paintName}
-              </option>
-            `).join('')}
-          </select>
-          ${selected ? `
-            <button class="settings-button h-10 rounded-xl bg-cyan-400/10 border border-cyan-400/20 text-cyan-400 text-xs font-bold uppercase tracking-widest hover:bg-cyan-400/20 transition-all" type="button">
-              Settings
-            </button>
-          ` : ''}
-        </div>
       </div>
     `;
 
-    const select = article.querySelector(`#weapon-select-${weapon.weaponId}`);
-    if (select) {
-      select.addEventListener("change", (event) => {
-        handleSkinSelection(weapon.weaponId, event.target.value);
-      });
-    }
-
-    const settingsButton = article.querySelector(".settings-button");
-    if (settingsButton) {
-      settingsButton.addEventListener("click", () => {
-        openSettingsDialog(weapon.weaponId);
-      });
-    }
+    article.addEventListener("click", () => {
+      openSettingsDialog(weapon.weaponId);
+    });
 
     fragment.appendChild(article);
   }
 
+  if (availableWeapons.length > 0) {
+    const addWeaponArticle = document.createElement("article");
+    addWeaponArticle.className = "group relative aspect-[4/3] cursor-pointer overflow-hidden rounded-[24px] border border-dashed border-white/15 bg-[#161a20]/25 backdrop-blur-xl transition-all duration-300 hover:border-cyan-300/30 hover:bg-[#161a20]/45";
+    addWeaponArticle.setAttribute("role", "button");
+    addWeaponArticle.setAttribute("aria-label", `Add ${TEAM_LABELS[state.ui.team]} weapon`);
+    addWeaponArticle.innerHTML = `
+      <div class="relative h-full">
+        <div class="absolute inset-0 opacity-20 pointer-events-none bg-[radial-gradient(circle_at_center,rgba(103,232,249,0.22),transparent_70%)]"></div>
+        <div class="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
+          <div class="flex h-16 w-16 items-center justify-center rounded-full border border-cyan-300/30 bg-cyan-300/10 text-cyan-200 transition-all duration-300 group-hover:scale-110 group-hover:bg-cyan-300/20">
+            <svg viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </div>
+        </div>
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-cyan-300/60 shadow-[0_0_10px_rgba(103,232,249,0.4)]"></div>
+        <div class="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[#0b0d10]/95 via-[#0b0d10]/60 to-transparent px-3 pb-3 pt-8 pointer-events-none">
+          <p class="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-500">${TEAM_LABELS[state.ui.team]} inventory</p>
+          <h3 class="text-sm font-bold text-white">Add weapon</h3>
+        </div>
+      </div>
+    `;
+
+    addWeaponArticle.addEventListener("click", () => openAddWeaponDialog());
+
+    fragment.appendChild(addWeaponArticle);
+  }
+
   elements.weaponsGrid.innerHTML = "";
   elements.weaponsGrid.appendChild(fragment);
-  elements.weaponsGrid.scrollTop = getRememberedWeaponScroll();
+  setRememberedWeaponScroll(getRememberedWeaponScroll());
 }
 
 function handleSkinSelection(weaponId, paintValue) {
@@ -748,6 +857,7 @@ function handleSkinSelection(weaponId, paintValue) {
   }
 
   if (paintValue === "") {
+    removePendingWeaponSlot(weaponId);
     delete getCurrentTeamSelections().weapons[String(weaponId)];
     persistSelections(state.selections);
     queueServerSave();
@@ -755,36 +865,69 @@ function handleSkinSelection(weaponId, paintValue) {
     return;
   }
 
+  const nextPaintId = Number(paintValue);
+  if (!getSelectableWeaponSkins(weapon).some((skin) => skin.paintId === nextPaintId)) {
+    return;
+  }
+
   const previous = getCurrentTeamSelections().weapons[String(weaponId)];
   getCurrentTeamSelections().weapons[String(weaponId)] = {
-    paintId: Number(paintValue),
+    paintId: nextPaintId,
     wear: previous?.wear ?? 0,
     seed: previous?.seed ?? 1,
     stattrak: previous?.stattrak ?? false
   };
 
+  removePendingWeaponSlot(weaponId);
   persistSelections(state.selections);
   queueServerSave();
   renderWeapons();
 }
 
 function openSettingsDialog(weaponId) {
-  const selection = getCurrentTeamSelections().weapons[String(weaponId)];
   const weapon = state.catalog.weapons.find((entry) => entry.weaponId === weaponId);
-  if (!selection || !weapon) {
-    return;
-  }
+  if (!weapon) return;
 
-  const activeSkin = weapon.skins.find((skin) => skin.paintId === selection.paintId) ?? weapon.defaultSkin;
+  const selection = getCurrentTeamSelections().weapons[String(weaponId)];
+  const activeSkin = selection
+    ? (weapon.skins.find((skin) => skin.paintId === selection.paintId) ?? weapon.defaultSkin)
+    : weapon.defaultSkin;
+
   state.activeDialogWeaponId = weaponId;
   elements.dialogTitle.textContent = `${weapon.displayWeaponName} settings`;
   elements.dialogImage.src = activeSkin.image;
   elements.dialogImage.alt = activeSkin.paintName;
   elements.dialogSkinName.textContent = activeSkin.paintName;
-  elements.wearInput.value = Number(selection.wear).toFixed(2);
-  elements.seedInput.value = String(selection.seed);
-  elements.dialogStattrakInput.checked = Boolean(selection.stattrak);
-  elements.wearPreset.value = getClosestWearPreset(selection.wear);
+
+  state.weaponDialog.paintId = selection?.paintId ?? 0;
+
+  const selectableSkins = getSelectableWeaponSkins(weapon);
+  const currentPaintId = state.weaponDialog.paintId;
+  elements.dialogSkinButton.textContent = selection
+    ? (selectableSkins.find((s) => s.paintId === selection.paintId)?.paintName ?? "— No skin —")
+    : "— No skin —";
+  elements.dialogSkinMenu.hidden = true;
+  elements.dialogSkinButton.setAttribute("aria-expanded", "false");
+  elements.dialogSkinMenu.innerHTML = [
+    `<button class="knife-dialog-option ${currentPaintId === 0 ? "is-active" : ""}" type="button" data-paint-id="0" role="option" aria-selected="${String(currentPaintId === 0)}">— No skin —</button>`,
+    ...selectableSkins.map((skin) => {
+      const active = skin.paintId === currentPaintId;
+      return `<button class="knife-dialog-option ${active ? "is-active" : ""}" type="button" data-paint-id="${skin.paintId}" role="option" aria-selected="${String(active)}">${skin.paintName}</button>`;
+    })
+  ].join("");
+
+  elements.wearInput.value = Number(selection?.wear ?? 0).toFixed(2);
+  elements.seedInput.value = String(selection?.seed ?? 1);
+  elements.dialogStattrakInput.checked = Boolean(selection?.stattrak ?? false);
+  const closestWear = getClosestWearPreset(selection?.wear ?? 0);
+  const wearPresetLabels = { "0.00": "Factory New", "0.07": "Minimal Wear", "0.15": "Field-Tested", "0.38": "Well-Worn", "0.45": "Battle-Scarred" };
+  elements.wearPresetButton.textContent = wearPresetLabels[closestWear] ?? "Factory New";
+  elements.wearPresetMenu.hidden = true;
+  elements.wearPresetButton.setAttribute("aria-expanded", "false");
+  elements.wearPresetMenu.querySelectorAll(".knife-dialog-option").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.wear === closestWear);
+    btn.setAttribute("aria-selected", String(btn.dataset.wear === closestWear));
+  });
   elements.settingsDialog.showModal();
 }
 
@@ -810,6 +953,24 @@ function openGloveDialog() {
     getCurrentTeamSelections().gloveSeed
   );
   elements.gloveDialog.showModal();
+}
+
+function openAddWeaponDialog() {
+  const available = getAvailableWeaponsToAdd();
+  elements.addWeaponSearch.value = "";
+  renderAddWeaponList(available);
+  elements.addWeaponDialog.showModal();
+}
+
+function renderAddWeaponList(weapons) {
+  if (weapons.length === 0) {
+    elements.addWeaponList.innerHTML = "<p class=\"text-center py-8 text-sm text-slate-500\">No weapons available to add.</p>";
+    return;
+  }
+  elements.addWeaponList.innerHTML = weapons.map((w) => {
+    const cls = "w-full text-left px-4 py-3 rounded-2xl border border-transparent text-sm font-medium text-white transition-all hover:border-white/10 hover:bg-white/5";
+    return `<button class="${cls}" type="button" data-weapon-id="${w.weaponId}">${w.displayWeaponName}</button>`;
+  }).join("");
 }
 
 function renderKnifeDialogFields(selectedKnifeId, selectedPaintId = null, selectedSeed = 1, selectedStattrak = false) {
@@ -982,40 +1143,52 @@ function closeGloveDialogMenus() {
 
 function getVisibleWeapons() {
   const searchTerm = state.ui.search.toLowerCase();
-  const filtered = state.catalog.weapons.filter((weapon) => {
-    if (!weapon.allowedTeams.includes(state.ui.team)) {
-      return false;
-    }
+  const selectedWeaponIds = Object.keys(getCurrentTeamSelections().weapons)
+    .map((weaponId) => Number(weaponId))
+    .filter((weaponId) => Number.isFinite(weaponId));
+  const pendingWeaponIds = getPendingWeaponIdsForCurrentTeam();
+  const visibleWeaponIds = Array.from(new Set([...selectedWeaponIds, ...pendingWeaponIds]));
 
-    if (!searchTerm) {
-      return true;
-    }
+  const filtered = visibleWeaponIds
+    .map((weaponId) => state.catalog.weapons.find((weapon) => weapon.weaponId === weaponId))
+    .filter((weapon) => {
+      if (!weapon || !weapon.allowedTeams.includes(state.ui.team)) {
+        return false;
+      }
 
-    const haystack = [
-      weapon.displayWeaponName,
-      weapon.defaultSkin.paintName,
-      ...weapon.skins.map((skin) => skin.paintName)
-    ].join(" ").toLowerCase();
+      const selected = getRenderableWeaponSelection(weapon);
+      if (!selected && !pendingWeaponIds.includes(weapon.weaponId)) {
+        return false;
+      }
 
-    return haystack.includes(searchTerm);
-  });
+      if (!searchTerm) {
+        return true;
+      }
+
+      return buildWeaponSearchHaystack(weapon).includes(searchTerm);
+    });
 
   return filtered.sort(compareWeapons);
 }
 
 function compareWeapons(left, right) {
-  const selectedWeapons = getCurrentTeamSelections().weapons;
+  const leftSelected = Boolean(getRenderableWeaponSelection(left));
+  const rightSelected = Boolean(getRenderableWeaponSelection(right));
 
   if (state.ui.sort === "selected") {
-    const leftSelected = Boolean(selectedWeapons[String(left.weaponId)]);
-    const rightSelected = Boolean(selectedWeapons[String(right.weaponId)]);
     if (leftSelected !== rightSelected) {
       return leftSelected ? -1 : 1;
     }
   }
 
   if (state.ui.sort === "skin") {
-    return left.defaultSkin.paintName.localeCompare(right.defaultSkin.paintName);
+    const leftSkinName = leftSelected
+      ? (left.skins.find((skin) => skin.paintId === getRenderableWeaponSelection(left)?.paintId)?.paintName ?? left.displayWeaponName)
+      : left.displayWeaponName;
+    const rightSkinName = rightSelected
+      ? (right.skins.find((skin) => skin.paintId === getRenderableWeaponSelection(right)?.paintId)?.paintName ?? right.displayWeaponName)
+      : right.displayWeaponName;
+    return leftSkinName.localeCompare(rightSkinName);
   }
 
   return left.displayWeaponName.localeCompare(right.displayWeaponName);
@@ -1135,6 +1308,10 @@ function syncWeaponSelections() {
         continue;
       }
 
+      if (isWeaponSelectionEmpty(catalogWeapon, selection)) {
+        continue;
+      }
+
       nextSelections[weaponId] = {
         paintId: catalogWeapon.skins.some((skin) => skin.paintId === selection.paintId)
           ? selection.paintId
@@ -1146,6 +1323,121 @@ function syncWeaponSelections() {
     }
 
     state.selections.teams[team].weapons = nextSelections;
+  }
+}
+
+function getAvailableWeaponsToAdd() {
+  const searchTerm = state.ui.search.toLowerCase();
+  const unavailableWeaponIds = new Set([
+    ...Object.keys(getCurrentTeamSelections().weapons).map((weaponId) => Number(weaponId)).filter((weaponId) => Number.isFinite(weaponId)),
+    ...getPendingWeaponIdsForCurrentTeam()
+  ]);
+
+  return state.catalog.weapons
+    .filter((weapon) => {
+      if (!weapon.allowedTeams.includes(state.ui.team)) {
+        return false;
+      }
+
+      if (unavailableWeaponIds.has(weapon.weaponId)) {
+        return false;
+      }
+
+      if (getSelectableWeaponSkins(weapon).length === 0) {
+        return false;
+      }
+
+      if (!searchTerm) {
+        return true;
+      }
+
+      return buildWeaponSearchHaystack(weapon).includes(searchTerm);
+    })
+    .sort((left, right) => left.displayWeaponName.localeCompare(right.displayWeaponName));
+}
+
+function buildWeaponSearchHaystack(weapon) {
+  return [
+    weapon.displayWeaponName,
+    ...getSelectableWeaponSkins(weapon).map((skin) => skin.paintName)
+  ].join(" ").toLowerCase();
+}
+
+function getSelectableWeaponSkins(weapon) {
+  return weapon.skins.filter((skin) => !isDefaultWeaponSkin(weapon, skin));
+}
+
+function isDefaultWeaponSkin(weapon, skin) {
+  if (!skin) {
+    return true;
+  }
+
+  return Number(skin.paintId) === Number(weapon.defaultSkin?.paintId ?? 0)
+    || String(skin.paintName).trim().toLowerCase() === "default";
+}
+
+function isWeaponSelectionEmpty(weapon, selection) {
+  if (!selection) {
+    return true;
+  }
+
+  const selectedSkin = weapon.skins.find((skin) => skin.paintId === Number(selection.paintId));
+  return !selectedSkin || isDefaultWeaponSkin(weapon, selectedSkin);
+}
+
+function getRenderableWeaponSelection(weapon) {
+  const selection = getCurrentTeamSelections().weapons[String(weapon.weaponId)];
+  return isWeaponSelectionEmpty(weapon, selection) ? null : selection;
+}
+
+function getPendingWeaponIdsForCurrentTeam() {
+  return state.ui.pendingWeaponIdsByTeam[state.ui.team];
+}
+
+function addPendingWeaponSlot(weaponId) {
+  const weapon = state.catalog.weapons.find((entry) => entry.weaponId === weaponId);
+  if (!weapon || !weapon.allowedTeams.includes(state.ui.team)) {
+    return;
+  }
+
+  const weaponKey = String(weaponId);
+  if (getCurrentTeamSelections().weapons[weaponKey]) {
+    return;
+  }
+
+  const pendingWeaponIds = getPendingWeaponIdsForCurrentTeam();
+  if (!pendingWeaponIds.includes(weaponId)) {
+    pendingWeaponIds.push(weaponId);
+  }
+}
+
+function removePendingWeaponSlot(weaponId) {
+  state.ui.pendingWeaponIdsByTeam[state.ui.team] = getPendingWeaponIdsForCurrentTeam()
+    .filter((pendingWeaponId) => pendingWeaponId !== weaponId);
+}
+
+function syncPendingWeaponSlots() {
+  if (!state.catalog) {
+    return;
+  }
+
+  for (const team of ["T", "CT"]) {
+    const selectedWeaponIds = new Set(
+      Object.entries(state.selections.teams[team].weapons)
+        .filter(([weaponId, selection]) => {
+          const weapon = state.catalog.weapons.find((entry) => String(entry.weaponId) === weaponId);
+          return weapon && !isWeaponSelectionEmpty(weapon, selection);
+        })
+        .map(([weaponId]) => Number(weaponId))
+    );
+
+    state.ui.pendingWeaponIdsByTeam[team] = state.ui.pendingWeaponIdsByTeam[team].filter((weaponId) => {
+      const weapon = state.catalog.weapons.find((entry) => entry.weaponId === weaponId);
+      return Boolean(weapon)
+        && weapon.allowedTeams.includes(team)
+        && !selectedWeaponIds.has(weaponId)
+        && getSelectableWeaponSkins(weapon).length > 0;
+    });
   }
 }
 
@@ -1230,7 +1522,7 @@ function getInitials(value) {
 function showApp() {
   elements.backendError.hidden = true;
   elements.appMain.hidden = false;
-  elements.weaponsGrid.scrollTop = getRememberedWeaponScroll();
+  setRememberedWeaponScroll(getRememberedWeaponScroll());
 }
 
 function showBackendError(message) {
@@ -1244,9 +1536,33 @@ function getWeaponScrollKey() {
 }
 
 function rememberWeaponScroll() {
-  state.ui.weaponScrollTopByKey[getWeaponScrollKey()] = elements.weaponsGrid.scrollTop;
+  state.ui.weaponScrollTopByKey[getWeaponScrollKey()] = getCurrentWeaponScrollTop();
 }
 
 function getRememberedWeaponScroll() {
   return state.ui.weaponScrollTopByKey[getWeaponScrollKey()] ?? 0;
+}
+
+function getCurrentWeaponScrollContainer() {
+  if (!elements.dashboardBody) {
+    return window;
+  }
+
+  const { overflowY } = window.getComputedStyle(elements.dashboardBody);
+  return overflowY === "visible" ? window : elements.dashboardBody;
+}
+
+function getCurrentWeaponScrollTop() {
+  const container = getCurrentWeaponScrollContainer();
+  return container === window ? window.scrollY : container.scrollTop;
+}
+
+function setRememberedWeaponScroll(value) {
+  const container = getCurrentWeaponScrollContainer();
+  if (container === window) {
+    window.scrollTo(0, value);
+    return;
+  }
+
+  container.scrollTop = value;
 }

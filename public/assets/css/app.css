@@ -167,12 +167,15 @@ body::before {
 
 .dashboard-body {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
   flex: 1;
   min-height: 0; /* Essential for flex-scroll */
   gap: var(--dashboard-gap);
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.35rem;
 }
 
 .dashboard-sidebar {
@@ -181,7 +184,26 @@ body::before {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  top: 0;
+  align-self: start;
+  max-height: 100%;
   overflow: hidden;
+}
+
+.dashboard-sidebar.glass-panel {
+  position: sticky;
+}
+
+@media (min-width: 1280px) {
+  .dashboard-body {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+
+  .dashboard-sidebar {
+    align-self: stretch;
+    height: 100%;
+    max-height: none;
+  }
 }
 
 .dashboard-content {
@@ -191,37 +213,34 @@ body::before {
   display: flex;
   flex-direction: column;
   gap: var(--dashboard-gap);
-  height: 100%;
-  overflow: hidden; /* Prevent parent expansion */
+  height: auto;
+  overflow: visible;
 }
 
 .inventory-shell {
-  flex: 1;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  overflow: hidden; /* Contain the weapons scroll */
+  overflow: visible;
 }
 
 .inventory-shell > :last-child {
-  flex: 1;
-  min-height: 0;
+  flex: 0 0 auto;
+  min-height: auto;
 }
 
 #weaponsGrid {
-  flex: 1;
   display: grid;
   align-content: start;
   gap: 1.25rem;
-  height: 100%;
-  max-height: 100%;
-  overflow-y: auto;
-  overflow-x: hidden;
-  min-height: 0;
-  overscroll-behavior: contain;
-  padding-bottom: 2rem; /* Add padding for scroll room */
-  padding-right: 0.5rem;
-  margin-right: -0.5rem;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  min-height: auto;
+  padding-bottom: 2rem;
+  padding-right: 0;
+  margin-right: 0;
 }
 
 /* Glass Panels */
@@ -730,6 +749,7 @@ select {
   .page-shell {
     height: auto;
     overflow: visible;
+    padding-inline: 0;
   }
 
   .dashboard-shell,
@@ -743,6 +763,10 @@ select {
 
   .dashboard-sidebar {
     width: 100%;
+    max-height: none;
+  }
+
+  .dashboard-sidebar.glass-panel {
     position: static;
   }
 

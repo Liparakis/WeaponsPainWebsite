@@ -29,7 +29,7 @@
   <link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body class="min-h-screen bg-[#0d0f12] text-slate-100 antialiased">
-  <div class="page-shell relative h-screen px-4 py-4 sm:px-6 lg:px-8 overflow-hidden">
+  <div class="page-shell relative h-screen px-0 py-4 sm:px-6 lg:px-8 overflow-hidden">
     <section id="backendError" class="fullscreen-state" hidden>
       <div class="glass-panel mx-auto w-full max-w-2xl rounded-[30px] border border-red-400/20 bg-[rgba(26,29,35,0.72)] p-8 shadow-glass backdrop-blur-xl sm:p-10">
         <p class="font-gaming text-xs uppercase tracking-[0.34em] text-red-200/70">Backend unavailable</p>
@@ -203,14 +203,25 @@
 
       <div class="mt-6 grid gap-4">
         <label class="grid gap-2">
+          <span class="font-gaming text-[11px] uppercase tracking-[0.28em] text-slate-400">Skin</span>
+          <div class="knife-dialog-dropdown" id="dialogSkinDropdown">
+            <button id="dialogSkinButton" class="knife-dialog-select knife-dialog-trigger h-12 w-full rounded-2xl border border-white/10 px-4 text-left text-sm text-white outline-none transition" type="button" aria-haspopup="listbox" aria-expanded="false">— No skin —</button>
+            <div id="dialogSkinMenu" class="knife-dialog-menu knife-dialog-menu-skins" hidden></div>
+          </div>
+        </label>
+
+        <label class="grid gap-2">
           <span class="font-gaming text-[11px] uppercase tracking-[0.28em] text-slate-400">Wear preset</span>
-          <select id="wearPreset" class="h-12 rounded-2xl border border-white/10 bg-[rgba(255,255,255,0.04)] px-4 text-sm text-white outline-none transition focus:border-cyan-300/40 focus:bg-[rgba(255,255,255,0.06)]">
-            <option value="0.00">Factory New</option>
-            <option value="0.07">Minimal Wear</option>
-            <option value="0.15">Field-Tested</option>
-            <option value="0.38">Well-Worn</option>
-            <option value="0.45">Battle-Scarred</option>
-          </select>
+          <div class="knife-dialog-dropdown" id="wearPresetDropdown">
+            <button id="wearPresetButton" class="knife-dialog-select knife-dialog-trigger h-12 w-full rounded-2xl border border-white/10 px-4 text-left text-sm text-white outline-none transition" type="button" aria-haspopup="listbox" aria-expanded="false">Factory New</button>
+            <div id="wearPresetMenu" class="knife-dialog-menu" hidden>
+              <button class="knife-dialog-option" type="button" data-wear="0.00" role="option">Factory New</button>
+              <button class="knife-dialog-option" type="button" data-wear="0.07" role="option">Minimal Wear</button>
+              <button class="knife-dialog-option" type="button" data-wear="0.15" role="option">Field-Tested</button>
+              <button class="knife-dialog-option" type="button" data-wear="0.38" role="option">Well-Worn</button>
+              <button class="knife-dialog-option" type="button" data-wear="0.45" role="option">Battle-Scarred</button>
+            </div>
+          </div>
         </label>
 
         <div class="grid gap-4 sm:grid-cols-2">
@@ -392,6 +403,27 @@
       </form>
     </dialog>
   
+    <dialog id="addWeaponDialog" class="w-full max-w-[480px] overflow-hidden rounded-[30px] border border-white/10 bg-transparent p-0 text-left text-white backdrop:bg-black/70">
+      <div class="glass-panel rounded-[30px] border border-white/10 bg-[rgba(26,29,35,0.92)] p-6 shadow-glass backdrop-blur-xl">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <p class="font-gaming text-[11px] uppercase tracking-[0.34em] text-cyan-200/70">Weapon inventory</p>
+            <h2 class="mt-1 font-gaming text-xl font-bold uppercase tracking-[0.08em] text-white">Add weapon</h2>
+          </div>
+          <button id="closeAddWeaponDialogButton" class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-slate-200 transition hover:border-white/20 hover:bg-white/10" type="button" aria-label="Close">
+            <span class="text-xl leading-none">&times;</span>
+          </button>
+        </div>
+        <div class="relative mb-3">
+          <span class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-slate-500">
+            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          </span>
+          <input id="addWeaponSearch" class="h-11 w-full rounded-2xl border border-white/10 bg-[#090a0c] pl-11 pr-4 text-sm text-white outline-none transition-all placeholder:text-slate-600 focus:border-cyan-300/40 focus:bg-[#0b0d10]" type="search" placeholder="Search weapons..." autocomplete="off">
+        </div>
+        <div id="addWeaponList" class="overflow-y-auto max-h-[320px] space-y-1 pr-1"></div>
+      </div>
+    </dialog>
+
     <script type="module" src="/assets/js/app.js"></script>
   </body>
   </html>
