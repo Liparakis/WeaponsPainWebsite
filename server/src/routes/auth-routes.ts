@@ -2,6 +2,7 @@ import { Router, type RequestHandler } from "express";
 import type { AuthenticateOptions } from "passport";
 import passport from "passport";
 
+import { configureSteamStrategy } from "../auth/steam";
 import { asyncHandler } from "../lib/async-handler";
 import { getRequestOrigin, getSteamReturnUrl } from "../lib/request-origin";
 import { requireTrustedOrigin } from "../middleware/require-trusted-origin";
@@ -36,6 +37,8 @@ export function createAuthRouter(runtime: AppRuntime): Router {
 
 function createSteamAuthenticateHandler(): RequestHandler {
   return (request, response, next) => {
+    configureSteamStrategy(getRequestOrigin(request));
+
     const options: SteamAuthenticateOptions = {
       failureRedirect: "/",
       realm: getRequestOrigin(request),

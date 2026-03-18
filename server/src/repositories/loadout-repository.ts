@@ -2,6 +2,7 @@ import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { z } from "zod";
 
 import { KNIFE_LOOKUP } from "../constants/knives";
+import { isWeaponAllowedForTeam } from "../constants/weapons";
 import type { Loadout } from "../validation/loadout-schemas";
 
 const TEAM_TO_WEAPON_TEAM = Object.freeze({ T: 2, CT: 3 } as const);
@@ -105,7 +106,8 @@ export class LoadoutRepository {
       loadout.teams[team].weapons[String(parsedRow.weapon_defindex)] = {
         paintId: parsedRow.weapon_paint_id,
         wear: parsedRow.weapon_wear,
-        seed: parsedRow.weapon_seed
+        seed: parsedRow.weapon_seed,
+        stattrak: Boolean(parsedRow.weapon_stattrak)
       };
     }
 
@@ -259,16 +261,21 @@ export class LoadoutRepository {
         }
 
         for (const [weaponDefindex, selection] of Object.entries(teamLoadout.weapons)) {
+          if (!isWeaponAllowedForTeam(Number(weaponDefindex), team as "T" | "CT")) {
+            continue;
+          }
+
           await connection.execute(
             `INSERT INTO wp_player_skins (
-               steamid, weapon_defindex, weapon_paint_id, weapon_wear, weapon_seed, weapon_team
-             ) VALUES (?, ?, ?, ?, ?, ?)`,
+               steamid, weapon_defindex, weapon_paint_id, weapon_wear, weapon_seed, weapon_stattrak, weapon_team
+             ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
             [
               steamId,
               Number(weaponDefindex),
               Number(selection.paintId) || 0,
               Number(selection.wear) || 0,
               Number(selection.seed) || 1,
+              selection.stattrak ? 1 : 0,
               weaponTeam
             ]
           );

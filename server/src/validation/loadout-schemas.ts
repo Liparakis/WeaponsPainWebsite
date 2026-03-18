@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isWeaponAllowedForTeam } from "../constants/weapons";
 
 const MAX_WEAPON_ENTRIES_PER_TEAM = 128;
 const STEAM_ID_64_PATTERN = /^\d{17}$/;
@@ -16,7 +17,8 @@ const weaponSelectionSchema = z
   .object({
     paintId: z.coerce.number().int().min(0),
     wear: z.coerce.number().min(0).max(1),
-    seed: z.coerce.number().int().min(1).max(999)
+    seed: z.coerce.number().int().min(1).max(999),
+    stattrak: z.coerce.boolean().default(false)
   })
   .strict();
 
@@ -54,6 +56,19 @@ export const loadoutSchema = z
         CT: teamLoadoutSchema
       })
       .strict()
+  })
+  .superRefine((loadout, context) => {
+    for (const [team, teamLoadout] of Object.entries(loadout.teams) as Array<["T" | "CT", typeof loadout.teams.T]>) {
+      for (const weaponId of Object.keys(teamLoadout.weapons)) {
+        if (!isWeaponAllowedForTeam(Number(weaponId), team)) {
+          context.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Weapon ${weaponId} is not available for the ${team} loadout.`,
+            path: ["teams", team, "weapons", weaponId]
+          });
+        }
+      }
+    }
   })
   .strict();
 z

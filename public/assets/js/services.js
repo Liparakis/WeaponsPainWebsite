@@ -1,4 +1,4 @@
-import { KNIFE_IDS } from "./constants.js";
+import { getAllowedTeamsForWeapon, KNIFE_IDS } from "./constants.js";
 import {
   cleanItemDisplayName,
   cleanKnifeName,
@@ -157,6 +157,7 @@ function buildCatalog(rawSkins, rawAgents, rawGloves) {
       weaponName: defaultSkin.weaponName,
       displayWeaponName: defaultSkin.displayWeaponName,
       category: defaultSkin.category,
+      allowedTeams: getAllowedTeamsForWeapon(defaultSkin.weaponName),
       defaultSkin,
       skins: sortedSkins,
       rarity: defaultSkin.rarity

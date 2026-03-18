@@ -94,10 +94,6 @@ export function escapeHtml(value) {
     .replaceAll("'", "&#39;");
 }
 
-export function pluralize(count, singular, plural = `${singular}s`) {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
-
 export function deriveWeaponCategory(weaponName) {
   const normalized = weaponName.replace(/^weapon_/, "");
 

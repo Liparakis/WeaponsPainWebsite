@@ -121,7 +121,8 @@ export function normalizeImportedSelections(payload, catalog) {
       normalized.teams[team].weapons[String(weaponId)] = {
         paintId: Number(row.weapon_paint_id) || 0,
         wear: clampWear(row.weapon_wear),
-        seed: clampSeed(row.weapon_seed)
+        seed: clampSeed(row.weapon_seed),
+        stattrak: Boolean(row.weapon_stattrak)
       };
     }
   }
@@ -159,7 +160,8 @@ function normalizeWeaponSelections(weapons) {
     normalized[String(numericWeaponId)] = {
       paintId: Number(value.paintId) || 0,
       wear: clampWear(value.wear),
-      seed: clampSeed(value.seed)
+      seed: clampSeed(value.seed),
+      stattrak: Boolean(value.stattrak)
     };
   }
 
@@ -182,7 +184,8 @@ function cloneTeamSelections(team) {
         {
           paintId: selection.paintId,
           wear: selection.wear,
-          seed: selection.seed
+          seed: selection.seed,
+          stattrak: Boolean(selection.stattrak)
         }
       ])
     )

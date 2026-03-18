@@ -2,6 +2,27 @@ export const STORAGE_KEY = "csskin-loadout-v1";
 export const TEAM_ORDER = ["T", "CT"];
 export const TEAM_TO_WEAPON_TEAM = { T: 2, CT: 3 };
 export const TEAM_LABELS = { T: "Terrorist", CT: "Counter-Terrorist" };
+export const BOTH_TEAMS = Object.freeze(["T", "CT"]);
+
+export const WEAPON_NAME_TO_ALLOWED_TEAMS = Object.freeze({
+  weapon_ak47: ["T"],
+  weapon_aug: ["CT"],
+  weapon_famas: ["CT"],
+  weapon_g3sg1: ["T"],
+  weapon_galilar: ["T"],
+  weapon_glock: ["T"],
+  weapon_hkp2000: ["CT"],
+  weapon_m4a1: ["CT"],
+  weapon_m4a1_silencer: ["CT"],
+  weapon_mac10: ["T"],
+  weapon_mag7: ["CT"],
+  weapon_mp9: ["CT"],
+  weapon_sawedoff: ["T"],
+  weapon_scar20: ["CT"],
+  weapon_sg556: ["T"],
+  weapon_tec9: ["T"],
+  weapon_usp_silencer: ["CT"]
+});
 
 export const LANGUAGE_LABELS = {
   "skins_bg": "Bulgarian",
@@ -69,3 +90,7 @@ export const RARITY_COLORS = Object.freeze({
   gold: "#e4ae39",
   default: "#4b69ff"
 });
+
+export function getAllowedTeamsForWeapon(weaponName) {
+  return WEAPON_NAME_TO_ALLOWED_TEAMS[weaponName] ?? BOTH_TEAMS;
+}

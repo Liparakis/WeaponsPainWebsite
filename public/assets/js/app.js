@@ -116,6 +116,7 @@ const elements = {
   wearPreset: document.getElementById("wearPreset"),
   wearInput: document.getElementById("wearInput"),
   seedInput: document.getElementById("seedInput"),
+  dialogStattrakInput: document.getElementById("dialogStattrakInput"),
   knifeDialog: document.getElementById("knifeDialog"),
   knifeDialogForm: document.getElementById("knifeDialogForm"),
   closeKnifeDialogButton: document.getElementById("closeKnifeDialogButton"),
@@ -434,7 +435,8 @@ function bindEvents() {
     getCurrentTeamSelections().weapons[String(weaponId)] = {
       ...existing,
       wear: clampWear(elements.wearInput.value),
-      seed: clampSeed(elements.seedInput.value)
+      seed: clampSeed(elements.seedInput.value),
+      stattrak: Boolean(elements.dialogStattrakInput.checked)
     };
 
     persistSelections(state.selections);
@@ -466,6 +468,8 @@ async function loadCatalogForLanguage(language) {
     syncKnifeSkinSelection();
     syncAgentSelection();
     syncGloveSelection();
+    syncWeaponSelections();
+    persistSelections(state.selections);
     render();
     showStatus(`Catalog ready in ${LANGUAGE_LABELS[language] ?? language}.`, "success");
     setSyncIndicator(state.auth.authenticated ? "Synced with Steam" : "Local only");
@@ -493,6 +497,8 @@ async function hydrateSession() {
       syncKnifeSkinSelection();
       syncAgentSelection();
       syncGloveSelection();
+      syncWeaponSelections();
+      persistSelections(state.selections);
       showStatus("Synced with the server.", "success");
       setSyncIndicator("Synced with Steam");
     }
@@ -691,6 +697,7 @@ function renderWeapons() {
         <div class="space-y-1">
           <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">${weaponLabel}</p>
           <h3 class="text-base font-bold text-white truncate">${skinTitle}</h3>
+          ${selected ? `<p class="text-[10px] uppercase tracking-[0.22em] text-cyan-200/70">${selected.stattrak ? "StatTrak enabled" : `Seed ${selected.seed}`}</p>` : ""}
         </div>
 
         <!-- Controls -->
@@ -752,7 +759,8 @@ function handleSkinSelection(weaponId, paintValue) {
   getCurrentTeamSelections().weapons[String(weaponId)] = {
     paintId: Number(paintValue),
     wear: previous?.wear ?? 0,
-    seed: previous?.seed ?? 1
+    seed: previous?.seed ?? 1,
+    stattrak: previous?.stattrak ?? false
   };
 
   persistSelections(state.selections);
@@ -775,6 +783,7 @@ function openSettingsDialog(weaponId) {
   elements.dialogSkinName.textContent = activeSkin.paintName;
   elements.wearInput.value = Number(selection.wear).toFixed(2);
   elements.seedInput.value = String(selection.seed);
+  elements.dialogStattrakInput.checked = Boolean(selection.stattrak);
   elements.wearPreset.value = getClosestWearPreset(selection.wear);
   elements.settingsDialog.showModal();
 }
@@ -974,6 +983,10 @@ function closeGloveDialogMenus() {
 function getVisibleWeapons() {
   const searchTerm = state.ui.search.toLowerCase();
   const filtered = state.catalog.weapons.filter((weapon) => {
+    if (!weapon.allowedTeams.includes(state.ui.team)) {
+      return false;
+    }
+
     if (!searchTerm) {
       return true;
     }
@@ -1030,6 +1043,7 @@ function setActiveTeam(team) {
   syncKnifeSkinSelection();
   syncAgentSelection();
   syncGloveSelection();
+  syncWeaponSelections();
   render();
 }
 
@@ -1104,6 +1118,35 @@ function syncGloveSelection() {
     getCurrentTeamSelections().glovePaintId = glove.skins[0]?.paintId ?? 0;
   }
   getCurrentTeamSelections().gloveSeed = clampSeed(getCurrentTeamSelections().gloveSeed);
+}
+
+function syncWeaponSelections() {
+  if (!state.catalog) {
+    return;
+  }
+
+  for (const team of ["T", "CT"]) {
+    const currentSelections = state.selections.teams[team].weapons;
+    const nextSelections = {};
+
+    for (const [weaponId, selection] of Object.entries(currentSelections)) {
+      const catalogWeapon = state.catalog.weapons.find((entry) => String(entry.weaponId) === weaponId);
+      if (!catalogWeapon || !catalogWeapon.allowedTeams.includes(team)) {
+        continue;
+      }
+
+      nextSelections[weaponId] = {
+        paintId: catalogWeapon.skins.some((skin) => skin.paintId === selection.paintId)
+          ? selection.paintId
+          : (catalogWeapon.defaultSkin.paintId ?? 0),
+        wear: clampWear(selection.wear),
+        seed: clampSeed(selection.seed),
+        stattrak: Boolean(selection.stattrak)
+      };
+    }
+
+    state.selections.teams[team].weapons = nextSelections;
+  }
 }
 
 function resolveGloveSkinForTeam(glove, skin) {

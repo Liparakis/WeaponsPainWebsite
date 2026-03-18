@@ -3,12 +3,12 @@ import { Strategy as SteamStrategy } from "passport-steam";
 
 import { config } from "../config";
 
-let isConfigured = false;
+let currentOrigin: string | null = null;
 
 type PassportDone = (error: unknown, user?: Express.User | false) => void;
 
-export function configureSteamStrategy(): void {
-  if (isConfigured) {
+export function configureSteamStrategy(origin = config.baseUrl.origin): void {
+  if (currentOrigin === origin) {
     return;
   }
 
@@ -23,13 +23,13 @@ export function configureSteamStrategy(): void {
   passport.use(
     new SteamStrategy(
       {
-        returnURL: new URL("/auth/steam/return", config.baseUrl).toString(),
-        realm: config.baseUrl.toString(),
+        returnURL: new URL("/auth/steam/return", origin).toString(),
+        realm: new URL("/", origin).toString(),
         apiKey: config.steam.apiKey
       },
       (_identifier: string, profile: Express.User, done: PassportDone) => done(null, profile)
     )
   );
 
-  isConfigured = true;
+  currentOrigin = origin;
 }
