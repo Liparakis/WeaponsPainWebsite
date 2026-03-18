@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Configure a CS2 skin loadout in your browser with a fast static interface.">
+  <title>CSSkin Server Loadout</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://raw.githubusercontent.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Inter", "system-ui", "sans-serif"],
+            gaming: ["Rajdhani", "Inter", "sans-serif"]
+          },
+          boxShadow: {
+            glass: "0 24px 60px rgba(0, 0, 0, 0.35)",
+            glow: "0 0 0 1px rgba(255,255,255,0.04), 0 24px 60px rgba(0,0,0,0.35)"
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body class="min-h-screen bg-[#0d0f12] text-slate-100 antialiased">
+  <div class="page-shell relative h-screen px-4 py-4 sm:px-6 lg:px-8 overflow-hidden">
+    <section id="backendError" class="fullscreen-state" hidden>
+      <div class="glass-panel mx-auto w-full max-w-2xl rounded-[30px] border border-red-400/20 bg-[rgba(26,29,35,0.72)] p-8 shadow-glass backdrop-blur-xl sm:p-10">
+        <p class="font-gaming text-xs uppercase tracking-[0.34em] text-red-200/70">Backend unavailable</p>
+        <h1 class="mt-4 font-gaming text-4xl font-bold uppercase tracking-[0.08em] text-white sm:text-5xl">Could not contact the server</h1>
+        <p id="backendErrorMessage" class="mt-4 max-w-xl text-sm leading-7 text-slate-300 sm:text-base">
+          The website could not connect to the backend API.
+        </p>
+      </div>
+    </section>
+
+    <main id="appMain" hidden>
+      <section id="loginGate" class="fullscreen-state" aria-label="Steam login gate">
+        <div class="glass-panel mx-auto w-full max-w-2xl rounded-[30px] border border-white/10 bg-[rgba(26,29,35,0.72)] p-8 shadow-glass backdrop-blur-xl sm:p-10">
+          <p class="font-gaming text-xs uppercase tracking-[0.34em] text-cyan-200/70">Steam authentication</p>
+          <h1 class="mt-4 font-gaming text-4xl font-bold uppercase tracking-[0.08em] text-white sm:text-5xl">Sign in to manage your loadout</h1>
+          <p class="mt-4 max-w-xl text-sm leading-7 text-slate-300 sm:text-base">
+            Build separate Terrorist and Counter-Terrorist inventories and keep your selections synced.
+          </p>
+          <div class="mt-8">
+            <button id="loginButton" class="inline-flex min-h-12 items-center justify-center rounded-full border border-cyan-300/30 bg-cyan-300 px-6 font-gaming text-base font-bold uppercase tracking-[0.18em] text-slate-950 transition hover:scale-[1.01] hover:bg-cyan-200" type="button">
+              Login with Steam
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="authenticatedApp" hidden>
+        <div class="dashboard-shell mx-auto w-full max-w-[1600px]">
+          <header class="dashboard-header dashboard-header-layout glass-panel px-6 py-4">
+            <div class="header-profile-shell">
+              <div class="header-profile-avatar h-12 w-12 overflow-hidden rounded-2xl border border-white/10 bg-white/5">
+                <img id="accountAvatar" class="h-full w-full object-cover" alt="" hidden>
+                <div id="accountAvatarFallback" class="flex h-full w-full items-center justify-center font-gaming text-sm font-bold text-slate-300">U</div>
+              </div>
+              <div class="min-w-0">
+                <p id="authStatus" class="truncate font-gaming text-sm font-bold text-white leading-none">Signed in</p>
+                <div class="header-profile-meta">
+                  <span>Session active</span>
+                </div>
+                <p id="teamHeading" class="sr-only">Terrorist Loadout</p>
+              </div>
+            </div>
+
+            <nav class="header-team-switcher flex items-center gap-1 rounded-2xl bg-black/40 p-1.5 border border-white/5 shadow-inner">
+              <button id="teamTabT" class="team-pill is-active min-w-[120px] rounded-[14px] px-4 py-2 font-gaming text-sm font-bold uppercase tracking-wider text-white transition-all" type="button">
+                T Loadout
+              </button>
+              <button id="teamTabCT" class="team-pill min-w-[120px] rounded-[14px] px-4 py-2 font-gaming text-sm font-bold uppercase tracking-wider text-slate-400 transition-all" type="button">
+                CT Loadout
+              </button>
+            </nav>
+
+            <div class="header-language-shell">
+              <label class="header-language-label" for="languageSelect">
+                <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <path d="M3 12h18"></path>
+                  <path d="M12 3a15 15 0 0 1 0 18"></path>
+                  <path d="M12 3a15 15 0 0 0 0 18"></path>
+                </svg>
+                <span>Language</span>
+              </label>
+              <select id="languageSelect" class="header-language-select h-10 rounded-2xl border border-white/10 bg-[#090a0c] px-3.5 text-[13px] text-slate-200 outline-none transition-all focus:border-cyan-300/40 focus:bg-[#0b0d10]">
+                <option value="skins_en">English</option>
+                <option value="skins_el">Greek</option>
+                <option value="skins_ru">Russian</option>
+                <option value="skins_zh-CN">Chinese</option>
+              </select>
+            </div>
+          </header>
+
+          <section class="dashboard-body grid min-h-0 flex-1 gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
+            <aside class="dashboard-sidebar glass-panel flex flex-col rounded-[28px] border border-white/10 p-0 overflow-hidden">
+              <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                <div class="rounded-[24px] border border-white/10 bg-black/10 p-4">
+                  <p class="font-gaming text-[11px] uppercase tracking-[0.3em] text-cyan-200/70">Browse inventory</p>
+                  <div class="relative mt-3">
+                    <label class="sr-only" for="searchInput">Search skins</label>
+                    <span class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-slate-500">
+                      <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7"></circle>
+                        <path d="m20 20-3.5-3.5"></path>
+                      </svg>
+                    </span>
+                    <input id="searchInput" class="h-11 w-full rounded-2xl border border-white/10 bg-[#090a0c] pl-11 pr-4 text-sm text-white outline-none transition-all placeholder:text-slate-600 focus:border-cyan-300/40 focus:bg-[#0b0d10]" type="search" placeholder="Search AK-47, Doppler..." autocomplete="off">
+                  </div>
+                </div>
+
+                <div class="grid gap-3">
+                  <div class="rounded-[22px] border border-white/10 bg-black/10 p-3">
+                    <div class="mb-2 flex items-center gap-2 text-slate-500">
+                      <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 6h18"></path>
+                        <path d="M7 12h10"></path>
+                        <path d="M10 18h4"></path>
+                      </svg>
+                      <span class="font-gaming text-[10px] uppercase tracking-[0.3em]">Sort</span>
+                    </div>
+                    <select id="sortSelect" class="h-10 w-full rounded-2xl border border-white/10 bg-[#090a0c] px-3.5 text-[13px] text-slate-200 outline-none transition-all focus:border-cyan-300/40 focus:bg-[#0b0d10]">
+                      <option value="name">Weapon name</option>
+                      <option value="selected">Selected first</option>
+                      <option value="skin">Skin name</option>
+                    </select>
+                  </div>
+
+                </div>
+
+                <div class="flex items-center justify-center rounded-[24px] border border-white/10 bg-gradient-to-b from-white/5 to-transparent p-4">
+                  <button id="clearFiltersButton" class="inline-flex min-h-12 w-full items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-center font-gaming text-xs font-bold uppercase tracking-[0.16em] text-slate-100 transition-all hover:border-white/20 hover:bg-white/10" type="button">
+                    Reset Catalog
+                  </button>
+                </div>
+              </div>
+
+              <!-- Sidebar Footer: logout and session info -->
+              <div class="p-4 mt-auto border-t border-white/5 bg-black/20">
+                <button id="logoutButton" class="flex w-full min-h-[52px] items-center justify-center gap-3 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 font-gaming text-sm font-bold uppercase tracking-[0.12em] transition-all hover:bg-red-500/20" type="button">
+                  <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                  </svg>
+                  Terminate Session
+                </button>
+              </div>
+            </aside>
+
+            <section class="dashboard-content flex min-h-0 flex-col gap-4">
+              <section id="heroGrid" class="grid gap-4 xl:grid-cols-12">
+                <div id="knifeCard" class="xl:col-span-5"></div>
+                <div id="agentCard" class="xl:col-span-4"></div>
+                <div id="gloveCard" class="xl:col-span-3"></div>
+              </section>
+
+              <section class="inventory-shell glass-panel flex min-h-0 flex-1 flex-col rounded-[28px] border border-white/10 bg-[rgba(26,29,35,0.60)] p-4 shadow-glow backdrop-blur-xl sm:p-5">
+                <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <p class="font-gaming text-[11px] uppercase tracking-[0.34em] text-cyan-200/70">Weapon inventory</p>
+                  <p class="max-w-xl text-right text-[11px] leading-5 text-slate-500">Select skins, tune wear and seed, and keep your T and CT setups visually distinct.</p>
+                </div>
+                <div id="weaponsGrid" class="grid grid-cols-1 gap-4 pb-1 sm:grid-cols-2 xl:grid-cols-4" aria-live="polite"></div>
+              </section>
+            </section>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="statusMessage" class="pointer-events-none fixed right-5 top-5 z-50 max-w-sm translate-y-4 opacity-0 transition duration-300" role="status" aria-live="polite"></div>
+    <dialog id="settingsDialog" class="w-full max-w-[560px] overflow-hidden rounded-[30px] border border-white/10 bg-transparent p-0 text-left text-white backdrop:bg-black/70">
+    <form id="settingsForm" method="dialog" class="glass-panel rounded-[30px] border border-white/10 bg-[rgba(26,29,35,0.82)] p-6 shadow-glass backdrop-blur-xl sm:p-7">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p class="font-gaming text-[11px] uppercase tracking-[0.34em] text-cyan-200/70">Skin settings</p>
+          <h2 id="dialogTitle" class="mt-2 font-gaming text-2xl font-bold uppercase tracking-[0.08em] text-white">Weapon settings</h2>
+        </div>
+        <button id="closeDialogButton" class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-slate-200 transition hover:border-white/20 hover:bg-white/10" type="button" aria-label="Close settings">
+          <span class="text-xl leading-none">&times;</span>
+        </button>
+      </div>
+
+      <div class="mt-6 grid gap-4 rounded-[26px] border border-white/10 bg-black/20 p-4 sm:grid-cols-[140px_minmax(0,1fr)] sm:items-center">
+        <div class="flex h-[108px] items-center justify-center rounded-[22px] border border-white/10 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.12),rgba(255,255,255,0.02)_62%,transparent_80%)]">
+          <img id="dialogImage" class="max-h-[84px] object-contain" alt="" loading="lazy" src="">
+        </div>
+        <div>
+          <p class="font-gaming text-[11px] uppercase tracking-[0.32em] text-slate-500">Selected skin</p>
+          <strong id="dialogSkinName" class="mt-2 block font-gaming text-xl font-bold uppercase tracking-[0.06em] text-white"></strong>
+        </div>
+      </div>
+
+      <div class="mt-6 grid gap-4">
+        <label class="grid gap-2">
+          <span class="font-gaming text-[11px] uppercase tracking-[0.28em] text-slate-400">Wear preset</span>
+          <select id="wearPreset" class="h-12 rounded-2xl border border-white/10 bg-[rgba(255,255,255,0.04)] px-4 text-sm text-white outline-none transition focus:border-cyan-300/40 focus:bg-[rgba(255,255,255,0.06)]">
+            <option value="0.00">Factory New</option>
+            <option value="0.07">Minimal Wear</option>
+            <option value="0.15">Field-Tested</option>
+            <option value="0.38">Well-Worn</option>
+            <option value="0.45">Battle-Scarred</option>
+          </select>
+        </label>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class="grid gap-2">
+            <span class="font-gaming text-[11px] uppercase tracking-[0.28em] text-slate-400">Wear</span>
+            <input id="wearInput" class="h-12 rounded-2xl border border-white/10 bg-[rgba(255,255,255,0.04)] px-4 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-300/40 focus:bg-[rgba(255,255,255,0.06)]" type="number" min="0" max="1" step="0.01" inputmode="decimal">
+          </label>
+          <label class="grid gap-2">
+            <span class="font-gaming text-[11px] uppercase tracking-[0.28em] text-slate-400">Seed</span>
+            <input id="seedInput" class="h-12 rounded-2xl border border-white/10 bg-[rgba(255,255,255,0.04)] px-4 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-300/40 focus:bg-[rgba(255,255,255,0.06)]" type="number" min="1" max="999" step="1" inputmode="numeric">
+          </label>
+        </div>
+      </div>
+
+      <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
+        <button id="clearWeaponButton" class="inline-flex min-h-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-5 font-gaming text-sm font-bold uppercase tracking-[0.16em] text-slate-200 transition hover:border-white/20 hover:bg-white/10" type="button">
+          Clear skin
+        </button>
+        <button class="inline-flex min-h-12 items-center justify-center rounded-2xl border border-cyan-300/30 bg-cyan-300 px-5 font-gaming text-sm font-bold uppercase tracking-[0.16em] text-slate-950 transition hover:bg-cyan-200" type="submit">
+          Save settings
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+    <dialog id="knifeDialog" class="knife-dialog w-full max-w-[920px] rounded-[30px] border border-white/10 bg-transparent p-0 text-left text-white backdrop:bg-black/70">
+    <form id="knifeDialogForm" method="dialog" class="knife-dialog-shell glass-panel rounded-[30px]">
+      <div class="knife-dialog-header flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div class="knife-dialog-summary">
+          <p class="knife-dialog-kicker font-gaming text-[11px] uppercase tracking-[0.34em] text-cyan-200/70">Knife loadout</p>
+          <h2 class="knife-dialog-title mt-2 font-gaming text-2xl font-bold uppercase tracking-[0.08em] text-white">Choose knife and skin</h2>
+        </div>
+        <button id="closeKnifeDialogButton" class="knife-dialog-close inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-slate-200 transition hover:border-white/20 hover:bg-white/10" type="button" aria-label="Close knife dialog">
+          <span class="text-xl leading-none">&times;</span>
+        </button>
+      </div>
+
+      <div class="knife-dialog-grid mt-6 grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-center">
+        <div class="knife-dialog-stage flex items-center justify-center">
+          <img id="knifeDialogImage" class="max-h-[180px] object-contain hero-image-knife" alt="" loading="lazy" src="">
+        </div>
+        <div class="knife-dialog-panel grid gap-4">
+          <div class="knife-dialog-preview-copy">
+            <p class="knife-dialog-label font-gaming text-[11px] uppercase tracking-[0.32em] text-slate-500">Preview</p>
+            <strong id="knifeDialogSkinName" class="knife-dialog-preview mt-2 block font-gaming text-xl font-bold uppercase tracking-[0.06em] text-white"></strong>
+          </div>
+
+          <label class="knife-dialog-field grid gap-2">
+            <span class="knife-dialog-label font-gaming text-[11px] uppercase tracking-[0.28em] text-slate-400">Knife type</span>
+            <div class="knife-dialog-dropdown">
+              <button id="knifeDialogTypeButton" class="knife-dialog-select knife-dialog-trigger h-12 w-full rounded-2xl border border-white/10 px-4 text-left text-sm text-white outline-none transition" type="button" aria-haspopup="listbox" aria-expanded="false"></button>
+              <div id="knifeDialogTypeMenu" class="knife-dialog-menu" hidden></div>
+            </div>
+          </label>
+
+            <label class="knife-dialog-field grid gap-2">
+              <span class="knife-dialog-label font-gaming text-[11px] uppercase tracking-[0.28em] text-slate-400">Knife skin</span>
+              <div class="knife-dialog-dropdown">
+                <button id="knifeDialogSkinButton" class="knife-dialog-select knife-dialog-trigger h-12 w-full rounded-2xl border border-white/10 px-4 text-left text-sm text-white outline-none transition" type="button" aria-haspopup="listbox" aria-expanded="false"></button>
+                <div id="knifeDialogSkinMenu" class="knife-dialog-menu knife-dialog-menu-skins" hidden></div>
+              </div>
+            </label>
+
+              <label class="knife-dialog-field grid gap-2">
+                <span class="knife-dialog-label font-gaming text-[11px] uppercase tracking-[0.28em] text-slate-400">Seed</span>
+                <input id="knifeDialogSeedInput" class="knife-dialog-select h-12 w-full rounded-2xl border border-white/10 px-4 text-left text-sm text-white outline-none transition" type="number" min="1" max="999" step="1">
+              </label>
+
+              <label class="knife-dialog-field flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                <span class="knife-dialog-label font-gaming text-[11px] uppercase tracking-[0.28em] text-slate-300">StatTrak</span>
+                <input id="knifeDialogStattrakInput" class="h-4 w-4 accent-cyan-300" type="checkbox">
+              </label>
+            </div>
+          </div>
+
+      <div class="knife-dialog-footer mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
+        <button class="knife-dialog-submit inline-flex min-h-12 items-center justify-center rounded-2xl border border-cyan-300/30 bg-cyan-300 px-5 font-gaming text-sm font-bold uppercase tracking-[0.16em] text-slate-950 transition hover:bg-cyan-200" type="submit">
+          Save knife
+        </button>
+      </div>
+      </form>
+    </dialog>
+
+    <dialog id="agentDialog" class="knife-dialog w-full max-w-[920px] rounded-[30px] border border-white/10 bg-transparent p-0 text-left text-white backdrop:bg-black/70">
+    <form id="agentDialogForm" method="dialog" class="knife-dialog-shell glass-panel rounded-[30px]">
+      <div class="knife-dialog-header flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div class="knife-dialog-summary">
+          <p class="knife-dialog-kicker font-gaming text-[11px] uppercase tracking-[0.34em] text-cyan-200/70">Agent loadout</p>
+          <h2 class="knife-dialog-title mt-2 font-gaming text-2xl font-bold uppercase tracking-[0.08em] text-white">Choose agent</h2>
+        </div>
+        <button id="closeAgentDialogButton" class="knife-dialog-close inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-slate-200 transition hover:border-white/20 hover:bg-white/10" type="button" aria-label="Close agent dialog">
+          <span class="text-xl leading-none">&times;</span>
+        </button>
+      </div>
+
+      <div class="knife-dialog-grid agent-dialog-grid mt-6 grid gap-6 lg:items-center">
+        <div class="knife-dialog-stage agent-dialog-stage flex items-center justify-center">
+          <img id="agentDialogImage" class="object-contain" alt="" loading="lazy" src="">
+        </div>
+        <div class="knife-dialog-panel grid gap-4">
+          <div class="knife-dialog-preview-copy">
+            <p class="knife-dialog-label font-gaming text-[11px] uppercase tracking-[0.32em] text-slate-500">Preview</p>
+            <strong id="agentDialogName" class="knife-dialog-preview mt-2 block font-gaming text-xl font-bold uppercase tracking-[0.06em] text-white"></strong>
+          </div>
+
+          <label class="knife-dialog-field grid gap-2">
+            <span class="knife-dialog-label font-gaming text-[11px] uppercase tracking-[0.28em] text-slate-400">Agent</span>
+            <div class="knife-dialog-dropdown">
+              <button id="agentDialogButton" class="knife-dialog-select knife-dialog-trigger h-12 w-full rounded-2xl border border-white/10 px-4 text-left text-sm text-white outline-none transition" type="button" aria-haspopup="listbox" aria-expanded="false"></button>
+              <div id="agentDialogMenu" class="knife-dialog-menu knife-dialog-menu-fixed" hidden></div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="knife-dialog-footer mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
+        <button class="knife-dialog-submit inline-flex min-h-12 items-center justify-center rounded-2xl border border-cyan-300/30 bg-cyan-300 px-5 font-gaming text-sm font-bold uppercase tracking-[0.16em] text-slate-950 transition hover:bg-cyan-200" type="submit">
+          Save agent
+        </button>
+      </div>
+      </form>
+    </dialog>
+
+    <dialog id="gloveDialog" class="knife-dialog w-full max-w-[920px] rounded-[30px] border border-white/10 bg-transparent p-0 text-left text-white backdrop:bg-black/70">
+    <form id="gloveDialogForm" method="dialog" class="knife-dialog-shell glass-panel rounded-[30px]">
+      <div class="knife-dialog-header flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div class="knife-dialog-summary">
+          <p class="knife-dialog-kicker font-gaming text-[11px] uppercase tracking-[0.34em] text-cyan-200/70">Glove loadout</p>
+          <h2 class="knife-dialog-title mt-2 font-gaming text-2xl font-bold uppercase tracking-[0.08em] text-white">Choose gloves and skin</h2>
+        </div>
+        <button id="closeGloveDialogButton" class="knife-dialog-close inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-slate-200 transition hover:border-white/20 hover:bg-white/10" type="button" aria-label="Close glove dialog">
+          <span class="text-xl leading-none">&times;</span>
+        </button>
+      </div>
+
+      <div class="knife-dialog-grid mt-6 grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-center">
+        <div class="knife-dialog-stage flex items-center justify-center">
+          <img id="gloveDialogImage" class="max-h-[280px] object-contain" alt="" loading="lazy" src="">
+        </div>
+        <div class="knife-dialog-panel grid gap-4">
+          <div class="knife-dialog-preview-copy">
+            <p class="knife-dialog-label font-gaming text-[11px] uppercase tracking-[0.32em] text-slate-500">Preview</p>
+            <strong id="gloveDialogSkinName" class="knife-dialog-preview mt-2 block font-gaming text-xl font-bold uppercase tracking-[0.06em] text-white"></strong>
+          </div>
+
+          <label class="knife-dialog-field grid gap-2">
+            <span class="knife-dialog-label font-gaming text-[11px] uppercase tracking-[0.28em] text-slate-400">Glove type</span>
+            <div class="knife-dialog-dropdown">
+              <button id="gloveDialogTypeButton" class="knife-dialog-select knife-dialog-trigger h-12 w-full rounded-2xl border border-white/10 px-4 text-left text-sm text-white outline-none transition" type="button" aria-haspopup="listbox" aria-expanded="false"></button>
+              <div id="gloveDialogTypeMenu" class="knife-dialog-menu" hidden></div>
+            </div>
+          </label>
+
+            <label class="knife-dialog-field grid gap-2">
+              <span class="knife-dialog-label font-gaming text-[11px] uppercase tracking-[0.28em] text-slate-400">Glove skin</span>
+              <div class="knife-dialog-dropdown">
+                <button id="gloveDialogSkinButton" class="knife-dialog-select knife-dialog-trigger h-12 w-full rounded-2xl border border-white/10 px-4 text-left text-sm text-white outline-none transition" type="button" aria-haspopup="listbox" aria-expanded="false"></button>
+                <div id="gloveDialogSkinMenu" class="knife-dialog-menu knife-dialog-menu-skins knife-dialog-menu-fixed" hidden></div>
+              </div>
+            </label>
+
+            <label class="knife-dialog-field grid gap-2">
+              <span class="knife-dialog-label font-gaming text-[11px] uppercase tracking-[0.28em] text-slate-400">Seed</span>
+              <input id="gloveDialogSeedInput" class="knife-dialog-select h-12 w-full rounded-2xl border border-white/10 px-4 text-left text-sm text-white outline-none transition" type="number" min="1" max="999" step="1">
+            </label>
+          </div>
+        </div>
+
+      <div class="knife-dialog-footer mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
+        <button class="knife-dialog-submit inline-flex min-h-12 items-center justify-center rounded-2xl border border-cyan-300/30 bg-cyan-300 px-5 font-gaming text-sm font-bold uppercase tracking-[0.16em] text-slate-950 transition hover:bg-cyan-200" type="submit">
+          Save gloves
+        </button>
+      </div>
+      </form>
+    </dialog>
+  
+    <script type="module" src="/assets/js/app.js"></script>
+  </body>
+  </html>

@@ -1,0 +1,806 @@
+:root {
+  color-scheme: dark;
+  --dashboard-gap: 1.25rem;
+  --panel-bg: rgba(22, 26, 32, 0.65);
+  --panel-border: rgba(255, 255, 255, 0.08);
+  --accent-cyan: #67e8f9;
+  --accent-cyan-glow: rgba(103, 232, 249, 0.45);
+  --text-muted: #94a3b8;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.12) 0%, transparent 40%),
+    radial-gradient(circle at 100% 0%, rgba(244, 63, 94, 0.08) 0%, transparent 40%),
+    #0d0f12;
+  color: #f1f5f9;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.02) 1.5px, transparent 1.5px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1.5px, transparent 1.5px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(circle at center, black 25%, transparent 85%);
+  z-index: -1;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Layout Core */
+.page-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: var(--dashboard-gap);
+  gap: var(--dashboard-gap);
+}
+
+#appMain,
+#authenticatedApp {
+  flex: 1;
+  min-height: 0;
+}
+
+#appMain {
+  display: flex;
+  flex-direction: column;
+}
+
+#authenticatedApp {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dashboard-shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0; /* Essential for flex-scroll */
+  gap: var(--dashboard-gap);
+  overflow: hidden;
+}
+
+.dashboard-header {
+  flex: 0 0 auto;
+}
+
+.dashboard-header-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 1.5rem;
+}
+
+.header-profile-shell {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.header-profile-avatar {
+  flex: 0 0 auto;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.header-profile-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.35rem;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.header-meta-dot {
+  width: 0.28rem;
+  height: 0.28rem;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: rgba(103, 232, 249, 0.8);
+  box-shadow: 0 0 10px rgba(103, 232, 249, 0.45);
+}
+
+.header-team-switcher {
+  justify-self: center;
+}
+
+.header-language-shell {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+  padding: 0.6rem 0.85rem 0.6rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1.15rem;
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(14px);
+}
+
+.header-language-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--text-muted);
+  font-family: 'Rajdhani', 'Inter', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.header-language-select {
+  width: 9rem;
+  max-width: 100%;
+}
+
+.dashboard-body {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  align-items: stretch;
+  flex: 1;
+  min-height: 0; /* Essential for flex-scroll */
+  gap: var(--dashboard-gap);
+  overflow: hidden;
+}
+
+.dashboard-sidebar {
+  width: 280px;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dashboard-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dashboard-gap);
+  height: 100%;
+  overflow: hidden; /* Prevent parent expansion */
+}
+
+.inventory-shell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden; /* Contain the weapons scroll */
+}
+
+.inventory-shell > :last-child {
+  flex: 1;
+  min-height: 0;
+}
+
+#weaponsGrid {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  height: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  overscroll-behavior: contain;
+  padding-bottom: 2rem; /* Add padding for scroll room */
+  padding-right: 0.5rem;
+  margin-right: -0.5rem;
+}
+
+/* Glass Panels */
+.glass-panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  backdrop-filter: blur(24px) saturate(160%);
+  border-radius: 24px;
+  position: relative;
+  box-shadow:
+    0 10px 40px -10px rgba(0, 0, 0, 0.5),
+    inset 0 1px 1px rgba(255, 255, 255, 0.05);
+}
+
+.glass-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.05) 0%, transparent 40%);
+  pointer-events: none;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* UI Elements */
+.team-pill {
+  position: relative;
+  z-index: 1;
+}
+
+.team-pill.is-active {
+  color: #031716;
+  background: var(--accent-cyan);
+  box-shadow:
+    0 0 20px rgba(103, 232, 249, 0.3),
+    0 0 40px rgba(103, 232, 249, 0.15);
+}
+
+.team-pill:not(.is-active):hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.hero-image-knife {
+  transform: translateX(-5%) translateY(-22%);
+  filter: drop-shadow(0 0 40px rgba(103, 232, 249, 0.25));
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.hero-image-knife:hover {
+  transform: translateX(-5%) translateY(-25%) scale(1.05) rotate(-2deg);
+}
+
+.knife-dialog {
+  border: 0;
+  padding: 0;
+  color: #f8fafc;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.knife-dialog::backdrop {
+  background:
+    radial-gradient(circle at 50% 12%, rgba(103, 232, 249, 0.16), transparent 28%),
+    radial-gradient(circle at 82% 78%, rgba(245, 158, 11, 0.12), transparent 24%),
+    rgba(3, 6, 11, 0.82);
+  backdrop-filter: blur(24px);
+}
+
+.knife-dialog-shell {
+  position: relative;
+  overflow: visible;
+  padding: 3rem;
+  background:
+    radial-gradient(circle at 10% 10%, rgba(103, 232, 249, 0.12), transparent 40%),
+    radial-gradient(circle at 90% 90%, rgba(245, 158, 11, 0.1), transparent 40%),
+    linear-gradient(180deg, rgba(13, 17, 23, 0.98), rgba(8, 10, 15, 0.99));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 40px 120px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(103, 232, 249, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.knife-dialog-shell::before {
+  content: "";
+  position: absolute;
+  inset: 1.1rem;
+  border-radius: 1.55rem;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  pointer-events: none;
+}
+
+.knife-dialog-shell::after {
+  content: "";
+  position: absolute;
+  inset: auto 2rem 5.8rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+  pointer-events: none;
+}
+
+.knife-dialog-header {
+  position: relative;
+  z-index: 1;
+  gap: 1.25rem;
+}
+
+.knife-dialog-summary {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.knife-dialog-kicker {
+  color: rgba(165, 243, 252, 0.82);
+}
+
+.knife-dialog-title {
+  max-width: 16ch;
+  line-height: 0.98;
+}
+
+.knife-dialog-close {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.knife-dialog-close:hover {
+  border-color: rgba(103, 232, 249, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.knife-dialog-grid {
+  position: relative;
+  overflow: visible;
+  gap: 3rem;
+  align-items: stretch;
+  grid-template-columns: 1.2fr 1fr;
+}
+
+.knife-dialog-stage {
+  position: relative;
+  overflow: visible;
+  min-height: 24rem;
+  padding: 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+}
+
+.knife-dialog-stage::before {
+  content: "";
+  position: absolute;
+  inset: -10% -20%;
+  background: radial-gradient(circle, rgba(103, 232, 249, 0.12), transparent 70%);
+  filter: blur(60px);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.knife-dialog-stage::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 10%;
+  right: 10%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(103, 232, 249, 0.3), transparent);
+  box-shadow: 0 0 20px rgba(103, 232, 249, 0.2);
+  pointer-events: none;
+}
+
+@keyframes knife-float {
+  0%, 100% { transform: translateY(-30px) rotate(0); }
+  50% { transform: translateY(-45px) rotate(2deg); }
+}
+
+@keyframes agent-hero-float {
+  0%, 100% { transform: scale(2.2) translateY(-10px) rotate(0); }
+  50% { transform: scale(2.2) translateY(-35px) rotate(1deg); }
+}
+
+#knifeDialogImage {
+  animation: knife-float 6s ease-in-out infinite;
+  max-width: 100%;
+  height: auto;
+}
+
+#agentDialogImage {
+  animation: agent-hero-float 10s ease-in-out infinite;
+  max-width: none;
+  height: 900px;
+  filter: drop-shadow(0 30px 120px rgba(103, 232, 249, 0.5));
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+  z-index: 10;
+  position: relative;
+}
+
+.agent-dialog-stage {
+  overflow: visible !important;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.agent-dialog-grid {
+  grid-template-columns: 1.8fr 1fr !important;
+  gap: 1.5rem;
+}
+
+#agentDialogImage:hover {
+  animation-play-state: paused;
+  transform: scale(2.3) translateY(-40px);
+}
+
+#gloveDialogImage {
+  animation: knife-float 6s ease-in-out infinite;
+  max-width: 100%;
+  height: auto;
+  min-height: 240px;
+  filter: drop-shadow(0 0 40px rgba(103, 232, 249, 0.15));
+  transition: transform 0.4s ease;
+}
+
+#gloveDialogImage:hover {
+  transform: scale(1.08) rotate(3deg);
+}
+
+.knife-dialog-panel {
+  position: relative;
+  overflow: visible;
+  z-index: 20;
+  padding: 1.45rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1.7rem;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.022)),
+    rgba(11, 15, 22, 0.48);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 18px 42px rgba(0, 0, 0, 0.18);
+  transition: z-index 0s;
+}
+
+.knife-dialog-panel:has(.knife-dialog-trigger[aria-expanded="true"]) {
+  z-index: 100;
+}
+
+.knife-dialog-label {
+  color: rgba(148, 163, 184, 0.92);
+}
+
+.knife-dialog-preview-copy {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.knife-dialog-preview {
+  text-wrap: balance;
+  font-size: clamp(1.8rem, 3vw, 2.4rem);
+  line-height: 1.1;
+}
+
+.knife-dialog-field {
+  position: relative;
+}
+
+.knife-dialog-dropdown {
+  position: relative;
+  overflow: visible;
+  isolation: isolate;
+}
+
+.knife-dialog-dropdown:has(.knife-dialog-trigger[aria-expanded="true"]) {
+  z-index: 90;
+}
+
+.knife-dialog-trigger {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+}
+
+.knife-dialog-trigger::after {
+  content: "";
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: 0 0 auto;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='rgba(255,255,255,0.55)' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  transition: transform 0.18s ease;
+}
+
+.knife-dialog-trigger[aria-expanded="true"]::after {
+  transform: rotate(180deg);
+}
+
+.knife-dialog-trigger[aria-expanded="true"] {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  border-color: rgba(103, 232, 249, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 0 18px rgba(103, 232, 249, 0.12),
+    0 0 34px rgba(103, 232, 249, 0.14);
+  z-index: 82;
+}
+
+.knife-dialog-menu {
+  position: absolute;
+  top: calc(100% - 5px);
+  left: 0;
+  right: auto;
+  z-index: 91;
+  min-width: 100%;
+  width: max-content;
+  max-width: min(32rem, calc(100vw - 2.5rem));
+  max-height: 18rem;
+  overflow-y: auto;
+  padding: 0.35rem;
+  border-top: 0;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0 0 1.2rem 1.2rem;
+  background: linear-gradient(180deg, rgba(10, 15, 22, 1), rgba(7, 10, 16, 1));
+  box-shadow:
+    0 22px 48px rgba(0, 0, 0, 0.5),
+    0 0 28px rgba(103, 232, 249, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.knife-dialog-trigger[aria-expanded="true"] + .knife-dialog-menu {
+  border-color: rgba(103, 232, 249, 0.48);
+}
+
+.knife-dialog-trigger[aria-expanded="true"] + .knife-dialog-menu::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: -8px;
+  height: 8px;
+  border-left: 1px solid rgba(103, 232, 249, 0.48);
+  border-right: 1px solid rgba(103, 232, 249, 0.48);
+  background: linear-gradient(180deg, rgba(12, 18, 26, 1), rgba(10, 15, 22, 0));
+  pointer-events: none;
+}
+
+.knife-dialog-menu-skins {
+  max-height: 20rem;
+}
+
+.knife-dialog-menu-fixed {
+  width: 100%;
+  max-width: 100%;
+  scrollbar-width: none;
+}
+
+.knife-dialog-menu-fixed::-webkit-scrollbar {
+  display: none;
+}
+
+.knife-dialog-option {
+  width: 100%;
+  display: block;
+  padding: 0.9rem 0.95rem;
+  border: 0;
+  border-radius: 0.95rem;
+  background: transparent;
+  color: #e5edf7;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.92rem;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.knife-dialog-option:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+}
+
+.knife-dialog-option.is-active {
+  background: linear-gradient(135deg, rgba(103, 232, 249, 0.18), rgba(103, 232, 249, 0.08));
+  color: #a5f3fc;
+  box-shadow: inset 0 0 0 1px rgba(103, 232, 249, 0.2);
+}
+
+.knife-dialog-select {
+  color: #f8fafc;
+  background:
+    linear-gradient(180deg, rgba(10, 15, 22, 1), rgba(7, 10, 16, 1));
+  border-color: rgba(255, 255, 255, 0.1);
+  min-height: 3.4rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 0 14px rgba(103, 232, 249, 0.07),
+    0 0 24px rgba(103, 232, 249, 0.04);
+}
+
+.knife-dialog-select:hover {
+  background: linear-gradient(180deg, rgba(13, 19, 27, 1), rgba(9, 13, 19, 1));
+  border-color: rgba(103, 232, 249, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 0 16px rgba(103, 232, 249, 0.1),
+    0 0 28px rgba(103, 232, 249, 0.08);
+}
+
+.knife-dialog-select:focus {
+  border-color: rgba(103, 232, 249, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 0 18px rgba(103, 232, 249, 0.12),
+    0 0 32px rgba(103, 232, 249, 0.1);
+}
+
+.knife-dialog-submit {
+  min-width: 11rem;
+  box-shadow:
+    0 18px 38px rgba(103, 232, 249, 0.18),
+    0 0 34px rgba(103, 232, 249, 0.12);
+}
+
+.knife-dialog-submit:hover {
+  transform: translateY(-1px);
+}
+
+.knife-dialog-footer {
+  position: relative;
+  margin-top: 1.9rem;
+  padding-top: 1.25rem;
+  z-index: 5;
+}
+
+/* Select Styling */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='rgba(255,255,255,0.4)' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+  padding-right: 2.5rem;
+}
+
+/* Animations */
+@keyframes sync-pulse {
+
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+    box-shadow: 0 0 10px var(--accent-cyan-glow);
+  }
+
+  50% {
+    transform: scale(1.15);
+    opacity: 0.8;
+    box-shadow: 0 0 20px var(--accent-cyan-glow);
+  }
+}
+
+.sync-dot {
+  animation: sync-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Responsiveness */
+@media (max-width: 1279px) {
+  body {
+    overflow-y: auto;
+  }
+
+  .page-shell {
+    height: auto;
+    overflow: visible;
+  }
+
+  .dashboard-shell,
+  .dashboard-body,
+  .dashboard-content,
+  .inventory-shell,
+  #weaponsGrid {
+    height: auto;
+    overflow: visible;
+  }
+
+  .dashboard-sidebar {
+    width: 100%;
+    position: static;
+  }
+
+  .dashboard-header-layout {
+    grid-template-columns: 1fr;
+    row-gap: 1rem;
+  }
+
+  .header-team-switcher,
+  .header-language-shell {
+    justify-self: stretch;
+  }
+
+  .header-team-switcher {
+    justify-content: center;
+  }
+
+  .header-language-shell {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .header-language-select {
+    width: 100%;
+  }
+
+  .knife-dialog-shell {
+    padding: 1.35rem;
+  }
+
+  .knife-dialog-shell::after {
+    inset: auto 1.35rem 5.2rem;
+  }
+
+  .knife-dialog-stage {
+    min-height: 15.5rem;
+    padding: 1.5rem;
+  }
+
+  .knife-dialog-panel {
+    padding: 1.1rem;
+  }
+}
+
+/* Modal Styling */
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(12px);
+}
+
+.settings-button {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.2s ease;
+}
+
+.settings-button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
+}
