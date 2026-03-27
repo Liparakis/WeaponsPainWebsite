@@ -16,7 +16,15 @@ import { createHealthRouter } from "./routes/health-routes";
 import { createLoadoutRouter } from "./routes/loadout-routes";
 import { createRuntime } from "./runtime/create-runtime";
 
-export function createApp(): Express {
+export function createApp(isDbAvailable = true): Express {
+  if (!isDbAvailable) {
+    const app = express();
+    app.use((_req, res) => {
+      res.status(503).send("<h1>503 Service Unavailable</h1><p>The database is currently unreachable. Please try again later.</p>");
+    });
+    return app;
+  }
+
   configureSteamStrategy();
 
   const app = express();

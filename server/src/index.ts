@@ -7,9 +7,15 @@ import { initializeDatabase } from "./db/schema";
 import { logger } from "./lib/logger";
 
 async function start(): Promise<void> {
-  await initializeDatabase();
+  let isDbAvailable = true;
+  try {
+    await initializeDatabase();
+  } catch (error) {
+    logger.error("server.db_init_failed", error);
+    isDbAvailable = false;
+  }
 
-  const app = createApp();
+  const app = createApp(isDbAvailable);
   const server = app.listen(config.port, config.host, () => {
     logger.info("server.started", {
       baseUrl: config.baseUrl.toString(),
